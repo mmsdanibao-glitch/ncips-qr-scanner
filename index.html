@@ -1,81 +1,249 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Scanner Kehadiran NCIPS</title>
-    <!-- Memanggil Library QR Code -->
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-    <!-- Memanggil Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Inter', sans-serif; background: #f1f5f9; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-        .scanner-card { background: #ffffff; padding: 25px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 450px; text-align: center; }
-        .title { color: #1e293b; margin-top: 0; margin-bottom: 5px; font-weight: 900; font-size: 22px; letter-spacing: -0.5px; }
-        .subtitle { color: #64748b; font-size: 13px; margin-bottom: 25px; font-weight: 700; }
-        #reader { width: 100%; border-radius: 12px; overflow: hidden; border: 2px solid #e2e8f0; background: #f8fafc; }
-        #result-box { margin-top: 20px; padding: 15px; border-radius: 10px; background: #f8fafc; color: #475569; font-weight: 700; font-size: 14px; border: 1px dashed #cbd5e1; transition: all 0.3s; }
-        /* Percantik tombol bawaan library */
-        #reader button { background: #10b981; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#10b981">
+  <title>NCIPS QR Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root { --green:#10b981; --dark:#0f172a; --muted:#64748b; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,Arial,sans-serif; background:#f8fafc; color:#1e293b; min-height:100vh; }
+    .wrap { width:min(100%,520px); margin:0 auto; padding:18px; }
+    .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+    .brand { font-weight:900; font-size:18px; color:var(--dark); display:flex; gap:8px; align-items:center; }
+    .brand span { color:var(--green); }
+    .btn { border:0; border-radius:10px; padding:10px 13px; font-weight:800; cursor:pointer; }
+    .btn-dark { background:#1e293b; color:white; }
+    .card { background:white; border-radius:18px; padding:16px; box-shadow:0 10px 30px rgba(15,23,42,.08); border-top:5px solid var(--green); }
+    #reader { width:100%; min-height:330px; border-radius:14px; overflow:hidden; background:#0f172a; }
+    #reader video { border-radius:14px; object-fit:cover; }
+    .status { margin-top:14px; border-radius:12px; padding:14px; background:#f8fafc; text-align:center; font-weight:800; }
+    .detail { margin-top:8px; color:var(--muted); text-align:center; font-size:13px; min-height:20px; }
+    .hint { margin-top:12px; color:#94a3b8; font-size:11px; text-align:center; line-height:1.5; }
+    .success { background:#ecfdf5; color:#047857; }
+    .error { background:#fef2f2; color:#b91c1c; }
+    .warn { background:#fffbeb; color:#b45309; }
+    .hidden { display:none !important; }
+    .pulse { animation:pulse 1.1s infinite; }
+    @keyframes pulse { 50% { opacity:.45; } }
+  </style>
 </head>
 <body>
-    <div class="scanner-card">
-        <h2 class="title">NCIPS KUPANG</h2>
-        <div class="subtitle">Dikelola oleh YPKR</div>
-        
-        <div id="reader"></div>
-        <div id="result-box">Menunggu akses kamera...</div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><span>▣</span> NCIPS QR Scanner</div>
+    <button class="btn btn-dark" onclick="closeScanner()">Tutup</button>
+  </div>
+
+  <div class="card">
+    <div id="reader"></div>
+    <div id="status" class="status">Menyiapkan kamera...</div>
+    <div id="detail" class="detail">Meminta akses kamera belakang.</div>
+
+    <button id="retry" class="btn btn-dark hidden" style="width:100%;margin-top:12px;" onclick="startScanner()">
+      Izinkan / Coba Lagi
+    </button>
+
+    <div class="hint">
+      Scanner akan membaca QR secara otomatis. Setelah berhasil, kamera tetap aktif untuk siswa berikutnya.
+      Jangan menutup tab scanner selama proses absensi.
     </div>
+  </div>
+</div>
 
-    <script>
-        let isScanningProcess = false;
+<script>
+  const APP_ORIGIN = (document.referrer && document.referrer.indexOf('://') !== -1)
+    ? new URL(document.referrer).origin
+    : 'https://script.google.com';
+  let qr = null;
+  let busy = false;
+  let lastCode = '';
+  let lastTime = 0;
 
-        function onScanSuccess(decodedText, decodedResult) {
-            if (isScanningProcess) return;
-            isScanningProcess = true;
-            
-            let resultBox = document.getElementById('result-box');
-            resultBox.innerHTML = "⏳ Membaca QR...<br><span style='font-size:16px;'>" + decodedText + "</span>";
-            resultBox.style.color = "#f59e0b";
-            resultBox.style.borderColor = "#fcd34d";
-            resultBox.style.background = "#fffbeb";
-            
-            // TAHAP 1: KITA FOKUS TES KAMERA HP DAN PEMBACAAN QR DULU
-            // Jika QR sukses terbaca, kita jeda sebentar lalu reset lagi.
-            setTimeout(function() {
-                resultBox.innerHTML = "✅ Sukses membaca QR!<br><small style='color:#64748b;'>Menunggu tahap integrasi ke database...</small>";
-                resultBox.style.color = "#10b981";
-                resultBox.style.borderColor = "#6ee7b7";
-                resultBox.style.background = "#ecfdf5";
-                
-                setTimeout(function() {
-                    resultBox.innerHTML = "Arahkan QR Code berikutnya...";
-                    resultBox.style.color = "#475569";
-                    resultBox.style.borderColor = "#cbd5e1";
-                    resultBox.style.background = "#f8fafc";
-                    isScanningProcess = false;
-                }, 3000); // Reset setelah 3 detik
-            }, 500);
+  function setStatus(text, type) {
+    const el = document.getElementById('status');
+    el.className = 'status' + (type ? ' ' + type : '');
+    el.textContent = text;
+  }
+
+  function setDetail(text) {
+    document.getElementById('detail').textContent = text || '';
+  }
+
+  function postToApp(payload) {
+    if (window.opener && !window.opener.closed) {
+      window.opener.postMessage(Object.assign({
+        source: 'NCIPS_QR_SCANNER'
+      }, payload), APP_ORIGIN);
+      return true;
+    }
+
+    setStatus('Scanner dibuka tanpa aplikasi utama', 'warn');
+    setDetail('Buka scanner dari menu Kehadiran Siswa di NCIPS Super App agar hasil scan dapat dicatat.');
+    return false;
+  }
+
+  async function startScanner() {
+    const retry = document.getElementById('retry');
+    retry.classList.add('hidden');
+
+    try {
+      if (qr) {
+        try { await qr.stop(); } catch(e) {}
+        try { await qr.clear(); } catch(e) {}
+        qr = null;
+      }
+
+      qr = new Html5Qrcode('reader');
+
+      const config = {
+        fps: 12,
+        qrbox: function(viewfinderWidth, viewfinderHeight) {
+          const size = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.70);
+          return { width: Math.min(size, 300), height: Math.min(size, 300) };
+        },
+        aspectRatio: 1.0,
+        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE]
+      };
+
+      setStatus('Meminta akses kamera...', 'warn');
+      setDetail('Pilih Izinkan / Allow jika browser meminta izin kamera.');
+
+      // Utamakan kamera belakang HP.
+      await qr.start(
+        { facingMode: { exact: 'environment' } },
+        config,
+        onScanSuccess,
+        onScanFailure
+      );
+
+      setStatus('✓ Kamera aktif — siap scan');
+      setDetail('Arahkan QR Code siswa ke kotak kamera.');
+    } catch (firstError) {
+      console.warn('Kamera belakang exact gagal:', firstError);
+
+      try {
+        if (qr) {
+          try { await qr.stop(); } catch(e) {}
+          try { await qr.clear(); } catch(e) {}
         }
+        qr = new Html5Qrcode('reader');
 
-        function onScanFailure(error) {
-            // Abaikan log error saat kamera sedang mencari QR
-        }
+        const config = {
+          fps: 12,
+          qrbox: { width: 260, height: 260 },
+          aspectRatio: 1.0,
+          formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE]
+        };
 
-        // Inisialisasi Kamera Belakang (environment) khusus untuk HP
-        let html5QrcodeScanner = new Html5QrcodeScanner(
-            "reader",
-            { fps: 15, qrbox: {width: 250, height: 250}, facingMode: "environment" },
-            false
+        await qr.start(
+          { facingMode: 'environment' },
+          config,
+          onScanSuccess,
+          onScanFailure
         );
-        
-        html5QrcodeScanner.render(onScanSuccess, onScanFailure);
-        
-        // Ubah teks peringatan setelah scanner siap
-        setTimeout(() => {
-            document.getElementById('result-box').innerHTML = "Arahkan QR Code Siswa ke Kamera";
-        }, 2000);
-    </script>
+
+        setStatus('✓ Kamera aktif — siap scan');
+        setDetail('Arahkan QR Code siswa ke kotak kamera.');
+      } catch (secondError) {
+        console.error(secondError);
+        setStatus('Kamera belum bisa digunakan', 'error');
+        setDetail('Pastikan halaman HTTPS dan izin kamera browser sudah diizinkan.');
+        retry.classList.remove('hidden');
+      }
+    }
+  }
+
+  function onScanFailure() {
+    // Normal saat scanner sedang mencari QR.
+  }
+
+  function onScanSuccess(decodedText) {
+    const now = Date.now();
+
+    // Anti double-read sangat cepat.
+    if (busy) return;
+    if (decodedText === lastCode && now - lastTime < 3500) return;
+
+    lastCode = decodedText;
+    lastTime = now;
+    busy = true;
+
+    setStatus('QR terbaca — memproses...', 'warn');
+    setDetail(decodedText);
+
+    const delivered = postToApp({ qr: decodedText });
+
+    if (!delivered) {
+      busy = false;
+      return;
+    }
+
+    // Tunggu jawaban dari aplikasi utama.
+    // Timeout pengaman agar scanner tidak terkunci jika tab utama bermasalah.
+    setTimeout(function() {
+      if (busy) {
+        busy = false;
+        setStatus('✓ Kamera aktif — siap scan');
+        setDetail('Arahkan QR Code siswa berikutnya.');
+      }
+    }, 10000);
+  }
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.source === 'NCIPS_SUPER_APP' &&
+        event.data.type === 'NCIPS_SCAN_RESULT') {
+
+      busy = false;
+
+      if (event.data.success) {
+        setStatus('✓ HADIR — ' + (event.data.nama || 'Siswa'), 'success');
+        setDetail('Kelas: ' + (event.data.kelas || '-') + ' • Siap scan berikutnya');
+
+        if ('speechSynthesis' in window) {
+          try {
+            speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(
+              'Selamat pagi ' + (event.data.nama || 'siswa') + ', absen berhasil.'
+            );
+            u.lang = 'id-ID';
+            speechSynthesis.speak(u);
+          } catch(e) {}
+        }
+
+        setTimeout(function() {
+          setStatus('✓ Kamera aktif — siap scan');
+          setDetail('Arahkan QR Code siswa berikutnya.');
+        }, 1200);
+      } else {
+        setStatus('✕ QR ditolak', 'error');
+        setDetail(event.data.message || 'QR Code tidak terdaftar.');
+
+        setTimeout(function() {
+          setStatus('✓ Kamera aktif — siap scan');
+          setDetail('Arahkan QR Code siswa berikutnya.');
+        }, 1500);
+      }
+    }
+  });
+
+  function closeScanner() {
+    try {
+      if (qr) qr.stop().catch(function(){});
+    } catch(e) {}
+
+    if (window.opener && !window.opener.closed) {
+      window.close();
+    } else {
+      history.back();
+    }
+  }
+
+  window.addEventListener('load', function() {
+    startScanner();
+  });
+</script>
 </body>
 </html>
