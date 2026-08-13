@@ -47,7 +47,7 @@
    }
     </style>  
 
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <!-- QR scanner dijalankan oleh NCIPS QR Scanner eksternal agar kamera tidak terjebak sandbox Apps Script. -->
 
   </head>
   <body>
@@ -180,33 +180,41 @@
         <main class="content-area">
           <!-- HALAMAN SCANNER ABSENSI -->
           <div id="page-ScannerAbsen" class="page-section">
-            <div id="scanner-layout-controls" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
-                <h2 style="margin: 0; font-size: 24px; color: var(--dark-green);"><span class="material-icons" style="vertical-align:bottom; font-size: 28px; color: var(--primary-color);">qr_code_scanner</span> Kehadiran Siswa</h2>
-                <button onclick="openPage('Dashboard')" class="btn-cancel" style="padding: 8px 15px; border-radius: 8px; border:none; cursor:pointer; font-weight:bold;"><span class="material-icons" style="font-size:16px; vertical-align:middle;">close</span> Tutup Scanner</button>
+            <div id="scanner-layout-controls" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2 style="margin:0; font-size:24px; color:var(--dark-green);">
+                    <span class="material-icons" style="vertical-align:bottom; font-size:28px; color:var(--primary-color);">qr_code_scanner</span>
+                    Kehadiran Siswa
+                </h2>
+                <button onclick="openPage('Dashboard')" class="btn-cancel" style="padding:8px 15px; border-radius:8px; border:none; cursor:pointer; font-weight:bold;">
+                    <span class="material-icons" style="font-size:16px; vertical-align:middle;">close</span> Tutup
+                </button>
             </div>
-            
-            <div class="card" style="border-top: 5px solid var(--primary-color); text-align: center; max-width: 600px; margin: 0 auto;">
-                <div id="reader" style="width: 100%; min-height: 300px; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);"></div>
-                
-                <div id="scanner-status" style="margin-top: 20px; font-size: 18px; font-weight: bold; color: #64748b; padding: 15px; background: #f8fafc; border-radius: 8px;">
-                    Arahkan QR Code Siswa ke Kamera
-                </div>
-                <div id="scanner-detail" style="font-size: 14px; color: #94a3b8; margin-top: 10px;">Menunggu pindaian...</div>
-                
-                <!-- TAMBAHAN KODE TOMBOL JALUR KHUSUS (DIREVISI FINAL) -->
-<div id="tombol-jalur-khusus" style="margin-top: 25px; padding-top: 15px; border-top: 1px dashed #cbd5e1;">
-    <p style="font-size: 12px; color: #ef4444; margin-bottom: 10px;"><b>Kamera masih ditolak Browser?</b> Gunakan tombol di bawah ini:</p>
-    
-    <!-- PASTE LINK WEB APP MAS BRO DI DALAM href="..." DI BAWAH INI -->
-    <a href="https://script.google.com/macros/s/AKfycbyJwmlQ0ytZIqGhyxqm7ePtq-hsq0XCxWIBIF55pFUN39n2CIGPslr6SINqTJKlZlHl/exec" target="_blank" style="text-decoration:none; background: #1e293b; color: white; padding: 10px 20px; border-radius: 8px; font-weight: bold; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;" onmouseover="this.style.background='#0f172a'" onmouseout="this.style.background='#1e293b'">
-        <span class="material-icons">rocket_launch</span> Buka Mode Layar Penuh (Anti-Blokir)
-    </a>
-</div>
-<!-- AKHIR TAMBAHAN KODE -->
 
+            <div class="card" style="border-top:5px solid var(--primary-color); text-align:center; max-width:600px; margin:0 auto;">
+                <div style="width:90px;height:90px;border-radius:24px;background:#ecfdf5;color:var(--primary-color);display:flex;align-items:center;justify-content:center;margin:10px auto 18px;">
+                    <span class="material-icons" style="font-size:52px;">qr_code_scanner</span>
+                </div>
+
+                <h3 style="margin:0 0 8px;font-size:22px;">Scanner Kamera Siswa</h3>
+                <p id="scanner-status" style="margin:0;color:#64748b;font-size:14px;line-height:1.6;">
+                    Scanner kamera akan dibuka otomatis pada tab baru.
+                </p>
+
+                <div id="scanner-detail" style="margin-top:18px;padding:14px;border-radius:10px;background:#f8fafc;color:#64748b;font-size:13px;">
+                    Menunggu scanner...
+                </div>
+
+                <button onclick="openScannerPage()" class="btn-primary" style="width:100%;margin-top:18px;">
+                    <span class="material-icons" style="margin-right:8px;">camera_alt</span>
+                    Buka Scanner Kamera
+                </button>
+
+                <p style="margin:14px 0 0;color:#94a3b8;font-size:11px;">
+                    Kamera dijalankan di halaman scanner terpisah untuk menghindari pembatasan kamera HTML Service Apps Script.
+                </p>
             </div>
           </div>
-          
+
           <div id="page-Dashboard" class="page-section active">
             <div style="margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid #e2e8f0;">
               <h2 id="dashboard-greeting" style="margin: 0; font-size: 24px; color: #1e293b;">Selamat Datang!</h2>
