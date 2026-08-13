@@ -205,10 +205,9 @@
         if ('speechSynthesis' in window) {
           try {
             speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(
-              'Selamat pagi ' + (event.data.nama || 'siswa') + ', absen berhasil.'
-            );
-            u.lang = 'id-ID';
+            const u = new SpeechSynthesisUtterance(event.data.message);
+            u.lang = 'en-GB'; 
+            u.rate = 0.95;    
             speechSynthesis.speak(u);
           } catch(e) {}
         }
