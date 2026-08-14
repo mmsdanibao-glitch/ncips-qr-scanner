@@ -221,23 +221,23 @@
         document.getElementById('popup-name').innerText = event.data.nama || 'Student';
         popup.classList.remove('hidden');
 
-        // 2. Bunyikan Suara Bahasa Inggris
+        // 2. Bunyikan Suara Bahasa Inggris (Lebih Cepat)
         if ('speechSynthesis' in window) {
           try {
             speechSynthesis.cancel();
             const u = new SpeechSynthesisUtterance(event.data.message);
             u.lang = 'en-GB';
-            u.rate = 0.95;
+            u.rate = 1.15;  // SEBELUMNYA 0.95 (Sangat Lambat), SEKARANG 1.15 (Lebih Cepat & Lugas)
             speechSynthesis.speak(u);
           } catch(e) {}
         }
 
-        // 3. Jeda Selama 4 Detik (4000ms) Sebelum Popup Hilang
+        // 3. Jeda Selama 3 Detik (3000ms) Sebelum Popup Hilang
         setTimeout(function() {
-          popup.classList.add('hidden'); // Sembunyikan popup
+          popup.classList.add('hidden'); 
           setStatus('✓ Camera active — ready to scan');
           setDetail('Point the next QR Code.');
-        }, 4000);
+        }, 3000); // DIKURANGI DARI 4000 KE 3000
         
       } else {
         setStatus('✕ REJECTED', 'error');
