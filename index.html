@@ -219,6 +219,18 @@
         // 1. Tampilkan Popup Besar
         const popup = document.getElementById('success-popup');
         document.getElementById('popup-name').innerText = event.data.nama || 'Student';
+        
+        // Menerima teks notifikasi terlambat dari Apps Script
+        const descEl = popup.querySelector('.popup-desc');
+        if(descEl) descEl.innerText = event.data.keterangan || 'Attendance data saved to database.';
+        
+        // Mengubah warna merah/orange jika statusnya LATE
+        if (event.data.keterangan && event.data.keterangan.includes("LATE!")) {
+            popup.style.background = 'rgba(239, 68, 68, 0.95)'; // Warna Merah Alert
+        } else {
+            popup.style.background = 'rgba(16, 185, 129, 0.95)'; // Warna Hijau Success
+        }
+        
         popup.classList.remove('hidden');
 
         // 2. Bunyikan Suara Bahasa Inggris (Lebih Cepat)
