@@ -199,8 +199,9 @@
       busy = false;
 
       if (event.data.success) {
-        setStatus('✓ HADIR — ' + (event.data.nama || 'Siswa'), 'success');
-        setDetail('Kelas: ' + (event.data.kelas || '-') + ' • Siap scan berikutnya');
+        // Teks notifikasi diubah agar lebih jelas dan meyakinkan
+        setStatus('✓ TERSIMPAN: ' + (event.data.nama || 'Siswa'), 'success');
+        setDetail('Data sukses masuk ke DB_Rekap_Absen. Siap scan berikutnya...');
 
         if ('speechSynthesis' in window) {
           try {
@@ -212,18 +213,19 @@
           } catch(e) {}
         }
 
+        // Mempercepat reset kamera menjadi 1,2 detik agar antrean lancar
         setTimeout(function() {
           setStatus('✓ Kamera aktif — siap scan');
-          setDetail('Arahkan QR Code siswa berikutnya.');
+          setDetail('Arahkan QR Code berikutnya.');
         }, 1200);
       } else {
-        setStatus('✕ QR ditolak', 'error');
-        setDetail(event.data.message || 'QR Code tidak terdaftar.');
+        setStatus('✕ DITOLAK', 'error');
+        setDetail(event.data.message || 'QR Code tidak valid.');
 
         setTimeout(function() {
           setStatus('✓ Kamera aktif — siap scan');
-          setDetail('Arahkan QR Code siswa berikutnya.');
-        }, 1500);
+          setDetail('Arahkan QR Code berikutnya.');
+        }, 2000);
       }
     }
   });
